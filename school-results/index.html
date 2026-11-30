@@ -3,6 +3,7 @@
 <title>Education Lesedi School Results</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f2f5fa;color:#102a28;font:15px system-ui,sans-serif}header{background:#102b5c;color:#fff;padding:34px max(5vw,20px)}header p{margin:0;color:#ffcf41}h1{margin:8px 0;font-size:clamp(26px,5vw,45px)}main{width:min(1200px,92%);margin:24px auto}section,details{background:white;border:1px solid #cfdfda;border-radius:14px;padding:20px;margin:16px 0}h2{margin:0 0 12px}summary{font-weight:700;cursor:pointer}.fields,.actions{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:12px 0}label{display:grid;gap:5px}[hidden]{display:none!important}input,select,textarea,button{font:inherit;padding:8px;border:1px solid #8ba8a0;border-radius:7px;color:inherit}button{background:#102b5c;color:white;cursor:pointer;padding:9px 13px}button:disabled{opacity:.5;cursor:default}button.secondary{background:white;color:#102b5c}input[type=number]{width:85px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:9px;border-bottom:1px solid #dbe6e2}th{background:#edf2fa}td input{width:74px}td input.name{width:170px}input[aria-invalid=true]{border:2px solid #ad281f}.note{color:#375b54}.error{color:#a2261e}footer{padding:16px 0;color:#375b54}#reports{display:none}.print-brand{display:flex;align-items:center;gap:12px;margin-top:20px;padding-top:8px;border-top:1px solid #102b5c;font-size:10px}.print-brand img{width:25mm;height:auto}.analysis-print table{font-size:9px}.analysis-print th,.analysis-print td{padding:3px}.analysis-print tr{break-inside:avoid}.analysis-print thead{display:table-header-group}@media print{body{background:white;color:black}header,main{display:none}#reports{display:block}article{padding:18px;break-after:page}article:last-child{break-after:auto}}
+.report-comment{min-height:3em;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}.comment-line{height:1.5em;border-bottom:1px solid #555}.report-signatures{display:flex;gap:36px;margin-top:36px;break-inside:avoid}.report-signatures p{flex:1;border-top:1px solid;padding-top:8px}
 </style>
 <header><p>Education Lesedi Scholars Hub · Tobetsa-Digital-Answer</p><h1>School Results</h1><p>Pupil reports and school analysis · Offline</p></header>
 <main>
@@ -39,8 +40,12 @@
 <details id="pastePanel"><summary>Paste learners from Excel</summary><p>Copy learner ID and name from Excel. You may add Boy or Girl in a third column. Omit the header row.</p><textarea id="paste" rows="4" cols="32" aria-label="Learner IDs and names"></textarea><br><button id="import">Add pasted learners</button></details>
 <div class="scroll"><table id="marks"></table></div><p role="status" id="status"></p>
 </section>
-<section><h2>Results analysis</h2><div class="fields"><label>View<select id="scope"><option value="class">Current class</option><option value="gender">Boys and girls</option><option value="streams">Compare streams in this level</option><option value="subject">Subject across the school</option><option value="school">Whole school</option></select></label><label id="subjectControl" hidden>Subject<select id="analysisSubject"></select></label><button id="printAnalysis">Print analysis</button></div><p class="note" id="analysisNote"></p><div class="scroll"><table id="summary"></table></div></section>
-<section aria-labelledby="meetingTitle"><h2 id="meetingTitle">Analysis meeting presentation</h2><p>Prepare the currently open class for a meeting. The presentation includes class totals, subject results and the boys and girls breakdown.</p><label>Discussion points and next steps (optional)<textarea id="meetingNotes" rows="4" maxlength="1200" placeholder="What went well? Which subjects need follow-up?"></textarea></label><div class="actions"><button type="button" id="meetingPdf">Print or save as PDF</button><button type="button" class="secondary" id="meetingDeck">Download offline slideshow</button></div><p class="note">The presentation contains summary figures. Open the downloaded slideshow in a browser. Use the arrow keys to move through slides.</p><p id="meetingStatus" role="status"></p></section><section><h2>Learner report cards</h2><p>Print completed report cards or choose Save as PDF in the print dialog.</p><div class="actions"><select id="learner" aria-label="Learner report to print"></select><button id="print">Print report cards</button></div></section>
+<section><h2>Results analysis</h2><div class="fields"><label>View<select id="scope"><option value="class">Current class</option><option value="gender">Boys and girls</option><option value="level">Year group totals</option><option value="streams">Compare streams in this level</option><option value="subject">Subject across the school</option><option value="school">Whole school</option></select></label><label id="subjectControl" hidden>Subject<select id="analysisSubject"></select></label><button id="printAnalysis">Print analysis</button></div><p class="note" id="analysisNote"></p><div class="scroll"><table id="summary"></table></div></section>
+<section aria-labelledby="meetingTitle"><h2 id="meetingTitle">Analysis meeting presentation</h2><p>Prepare the currently open class for a meeting. The presentation includes class totals, subject results and the boys and girls breakdown.</p><label>Discussion points and next steps (optional)<textarea id="meetingNotes" rows="4" maxlength="1200" placeholder="What went well? Which subjects need follow-up?"></textarea></label><div class="actions"><button type="button" id="meetingPdf">Print or save as PDF</button><button type="button" class="secondary" id="meetingDeck">Download offline slideshow</button></div><p class="note">The presentation contains summary figures. Open the downloaded slideshow in a browser. Use the arrow keys to move through slides.</p><p id="meetingStatus" role="status"></p></section><section><h2>Learner report cards</h2>
+<p class="note">Report details are saved on this device for your account and assigned class. Marks sync through the class workspace.</p>
+<div class="fields"><label>Region<input id="reportRegion" maxlength="80"></label><label>Report date<input id="reportDate" type="date"></label><label>School days in term<input id="reportDays" type="number" min="1" max="366"></label></div>
+<div class="fields"><label>Pupil details<select id="reportPupil"></select></label><label>Age in years<input id="reportAge" type="number" min="0" max="120"></label><label>Teacher comment<textarea id="reportComment" rows="3" maxlength="1000"></textarea></label></div>
+<p id="reportStatus" role="status"></p><p>Print report cards or choose Save as PDF in the print dialog.</p><div class="actions"><select id="learner" aria-label="Learner report to print"></select><button id="print">Print report cards</button></div></section>
 <div hidden class="actions"><button id="backup">Download backup</button><label>Restore backup<input id="restore" type="file" accept=".json,application/json"></label></div>
 <footer>Education Lesedi Scholars Hub · Lesedi Platforms Proprietary Limited · educationlesedihub.com</footer>
 </div></main><div id="reports"></div>
@@ -127,6 +132,9 @@ function renderSummary(){
   lines=sexOptions.map(sex=>make(sex?sex==="Boy"?"Boys":"Girls":"Unrecorded",levelGroups,null,sex));
   lines=lines.concat(subjects(current.standard).flatMap(name=>sexOptions.map(sex=>make(name+" · "+(sex||"Unrecorded"),levelGroups,name,sex))));
   break;
+ case "level":
+  lines=[make("Overall · "+levelName(data.standard)),...subjects(data.standard).map(name=>make(name,groups,name))];
+  break;
  case "streams":
   lines=levelGroups.map(group=>make("Stream "+group.name,[group]));
   break;
@@ -140,7 +148,7 @@ function renderSummary(){
  default:
   lines=[make("Overall · "+current.name),...subjects(current.standard).map(name=>make(name,[current],name))];
  }
- const scopeDescription={class:levelName(data.standard)+" · "+data.className,gender:levelName(data.standard)+" · boys and girls across all streams",streams:levelName(data.standard)+" · overall by stream",subject:subject||"No subjects entered",school:"Whole school · overall by level"};
+ const scopeDescription={class:levelName(data.standard)+" · "+data.className,gender:levelName(data.standard)+" · boys and girls across all streams",streams:levelName(data.standard)+" · overall by stream",level:levelName(data.standard)+" · all streams",subject:subject||"No subjects entered",school:"Whole school · overall by level"};
  $("analysisNote").textContent=scopeDescription[scope]+" · Term "+data.term+" · "+data.year+" · ROLL counts assessed results only. Pending and invalid results are excluded.";
  $("summary").innerHTML="<thead><tr>"+resultHeaders.map(label=>"<th>"+label+"</th>").join("")+"</tr></thead><tbody>"+(lines.length?lines.map(([label,results])=>"<tr><th>"+esc(label)+"</th>"+getSummary(results,cutoffs()).map(n=>"<td>"+n+"</td>").join("")+"</tr>").join(""):'<tr><td colspan="15">No entries for this view.</td></tr>')+"</tbody>";
 }
@@ -150,7 +158,68 @@ $("printAnalysis").onclick=()=>{
  $("reports").innerHTML='<article class="analysis-print"><h1>'+esc(data.school)+'</h1><h2>Results analysis</h2><p>'+esc($("analysisNote").textContent)+'</p>'+$("summary").outerHTML+printBrand()+'</article>';
  window.print();
 };
+const reportFields={reportRegion:"region",reportDate:"date",reportDays:"days",reportAge:"age",reportComment:"comment"};
+let reportClassKey;
+function reportStorageKey(){
+ return userId&&activeAssignment ? draftKey(activeAssignment.id)+":report-details" : null;
+}
+function reportDetails(){
+ const key=reportStorageKey();
+ return (key&&loadStored(key))||{};
+}
+const pupilReportId = row => "pupil:"+row.id.trim().toLowerCase();
+function selectedReportPupil(){
+ const pupil=$("reportPupil").value;
+ return current?.rows.some(row=>pupilReportId(row)===pupil&&identified(row,current))?pupil:null;
+}
+function renderPupilReportDetails(){
+ const pupil=selectedReportPupil();
+ const details=pupil?reportDetails().pupils?.[pupil]:null;
+ for(const id of ["reportAge","reportComment"]){
+  $(id).disabled=!pupil;
+  $(id).value=details?.[reportFields[id]]??"";
+ }
+}
+$("reportPupil").onchange=renderPupilReportDetails;
+for(const [id,field] of Object.entries(reportFields)){
+ $(id).onchange=()=>{
+  const key=reportStorageKey();
+  if(!key||!$(id).reportValidity())return;
+  const details=reportDetails();
+  const pupilField=id==="reportAge"||id==="reportComment";
+  if(pupilField){
+   const pupil=selectedReportPupil();
+   if(!pupil)return;
+   details.pupils??={};
+   details.pupils[pupil]={...details.pupils[pupil],[field]:$(id).value};
+  }else details[field]=$(id).value.trim();
+  try{
+   localStorage.setItem(key,JSON.stringify(details));
+   $("reportStatus").textContent="Report details saved on this device.";
+  }catch{
+   $("reportStatus").textContent="Could not save report details on this device.";
+   if(pupilField)renderPupilReportDetails();
+   else $(id).value=reportDetails()[field]??"";
+  }
+ };
+}
+new MutationObserver(()=>{
+ if(!$("pilotWorkspace").hidden)return;
+ reportClassKey=null;
+ $("reportPupil").replaceChildren();
+ for(const id of Object.keys(reportFields))$(id).value="";
+ $("reportStatus").textContent="";
+}).observe($("pilotWorkspace"),{attributes:true,attributeFilter:["hidden"]});
 function renderReports(){
+ const key=reportStorageKey();
+ const previousPupil=key&&key===reportClassKey?$("reportPupil").value:"";
+ if(key!==reportClassKey)$("reportStatus").textContent="";
+ reportClassKey=key;
+ const details=reportDetails();
+ for(const id of ["reportRegion","reportDate","reportDays"]) $(id).value=details[reportFields[id]]??"";
+ $("reportPupil").innerHTML='<option value="">Choose a pupil</option>'+current.rows.map(row=>identified(row,current)?'<option value="'+esc(pupilReportId(row))+'">'+esc(row.name)+' · '+esc(row.id)+'</option>':"").join("");
+ $("reportPupil").value=previousPupil;
+ renderPupilReportDetails();
  $("learner").innerHTML='<option value="all">All registered pupils</option>'+current.rows.map((row,i)=>identified(row,current)?'<option value="'+i+'">'+esc(row.name)+'</option>':"").join("");
 }
 function renderLevels(){
@@ -311,9 +380,17 @@ $("print").onclick=()=>{
  const selection=$("learner").value;
  const rows=current.rows.filter((row,i)=>(selection==="all"||Number(selection)===i)&&identified(row,current));
  if(!rows.length)return message("Add a pupil with a unique ID and name before printing.",true);
+ if(Object.keys(reportFields).some(id=>!$(id).reportValidity()))return;
+ const details=reportDetails();
+ const date=details.date?new Date(details.date+"T00:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}):"__________";
+ const classSize=current.rows.filter(row=>identified(row,current)).length;
  $("reports").innerHTML=rows.map(row=>{
+  const pupil=details.pupils?.[pupilReportId(row)];
+  const comment=pupil?.comment?.trim();
+  const commentBlock=comment?"<p class='report-comment'>"+esc(comment)+"</p>":
+   "<div class='report-comment'><div class='comment-line'></div><div class='comment-line'></div></div>";
   const result=overall(row,current.standard);
-  return "<article><h1>"+esc(data.school)+"</h1><h2>Learner report card</h2><p>"+esc(row.name)+" · "+esc(row.id)+"</p><p>"+esc(levelName(data.standard))+" · Class "+esc(data.className)+" · Term "+esc(data.term)+" · "+data.year+"</p><table><tr><th>Subject</th><th>Mark (%)</th><th>Grade</th></tr>"+subjects(data.standard).map(subject=>{const mark=readMark(row.marks[subject]);return "<tr><td>"+esc(subject)+"</td><td>"+(mark.status==="marked"?mark.score:mark.status==="absent"?"ABS":mark.status==="invalid"?"Check mark":"Pending")+"</td><td>"+(mark.status==="marked"?grade(mark.score,cutoffs()):"—")+"</td></tr>";}).join("")+"<tr><th>Overall</th><th>"+(result.status==="marked"?result.score.toFixed(2):result.status==="absent"?"ABS":"Incomplete")+"</th><th>"+(result.status==="marked"?grade(result.score,cutoffs()):"—")+"</th></tr></table>"+printBrand()+"</article>";
+  return "<article><h1>"+esc(data.school)+"</h1><p>Region: "+esc(details.region||"__________")+"</p><h2>Learner report card</h2><p>"+esc(row.name)+" · "+esc(row.id)+"</p><p>"+esc(levelName(data.standard))+" · Class "+esc(data.className)+" · Term "+esc(data.term)+" · "+data.year+"</p><p>Report date: "+esc(date)+" · Pupils in class: "+classSize+" · School days in term: "+esc(details.days||"_____")+" · Age: "+esc(pupil?.age||"_____")+" years</p><table><tr><th>Subject</th><th>Mark (%)</th><th>Grade</th></tr>"+subjects(data.standard).map(subject=>{const mark=readMark(row.marks[subject]);return "<tr><td>"+esc(subject)+"</td><td>"+(mark.status==="marked"?mark.score:mark.status==="absent"?"ABS":mark.status==="invalid"?"Check mark":"Pending")+"</td><td>"+(mark.status==="marked"?grade(mark.score,cutoffs()):"—")+"</td></tr>";}).join("")+"<tr><th>Overall</th><th>"+(result.status==="marked"?result.score.toFixed(2):result.status==="absent"?"ABS":"Incomplete")+"</th><th>"+(result.status==="marked"?grade(result.score,cutoffs()):"—")+"</th></tr></table><h3>Teacher comment</h3>"+commentBlock+"<div class='report-signatures'><p>Class teacher signature</p><p>Headteacher signature</p></div>"+printBrand()+"</article>";
  }).join("");
  window.print();
 };
