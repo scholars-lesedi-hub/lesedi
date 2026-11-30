@@ -40,7 +40,7 @@
 <details id="pastePanel"><summary>Paste learners from Excel</summary><p>Copy learner ID and name from Excel. You may add Boy or Girl in a third column. Omit the header row.</p><textarea id="paste" rows="4" cols="32" aria-label="Learner IDs and names"></textarea><br><button id="import">Add pasted learners</button></details>
 <div class="scroll"><table id="marks"></table></div><p role="status" id="status"></p>
 </section>
-<section><h2>Results analysis</h2><div class="fields"><label>View<select id="scope"><option value="class">Current class</option><option value="gender">Boys and girls</option><option value="level">Year group totals</option><option value="streams">Compare streams in this level</option><option value="subject">Subject across the school</option><option value="school">Whole school</option></select></label><label id="subjectControl" hidden>Subject<select id="analysisSubject"></select></label><button id="printAnalysis">Print analysis</button></div><p class="note" id="analysisNote"></p><div class="scroll"><table id="summary"></table></div></section>
+<section><h2>Results analysis</h2><div class="fields"><label>View<select id="scope"><option value="class">Current class</option><option value="gender">Boys and girls</option><option value="level">Year group totals</option><option value="streams">Compare streams in this level</option><option value="subject">Subject across the school</option><option value="school">Whole school</option></select></label><label id="subjectControl" hidden>Subject<select id="analysisSubject"></select></label><button id="printAnalysis">Print analysis</button></div><p class="note" id="analysisNote"></p><p class="note" id="gradeScale"></p><div class="scroll"><table id="summary"></table></div></section>
 <section aria-labelledby="meetingTitle"><h2 id="meetingTitle">Analysis meeting presentation</h2><p>Prepare the currently open class for a meeting. The presentation includes class totals, subject results and the boys and girls breakdown.</p><label>Discussion points and next steps (optional)<textarea id="meetingNotes" rows="4" maxlength="1200" placeholder="What went well? Which subjects need follow-up?"></textarea></label><div class="actions"><button type="button" id="meetingPdf">Print or save as PDF</button><button type="button" class="secondary" id="meetingDeck">Download offline slideshow</button></div><p class="note">The presentation contains summary figures. Open the downloaded slideshow in a browser. Use the arrow keys to move through slides.</p><p id="meetingStatus" role="status"></p></section><section><h2>Learner report cards</h2>
 <p class="note">Report details are saved on this device for your account and assigned class. Marks sync through the class workspace.</p>
 <div class="fields"><label>Region<input id="reportRegion" maxlength="80"></label><label>Report date<input id="reportDate" type="date"></label><label>School days in term<input id="reportDays" type="number" min="1" max="366"></label></div>
@@ -148,6 +148,7 @@ function renderSummary(){
  default:
   lines=[make("Overall · "+current.name),...subjects(current.standard).map(name=>make(name,[current],name))];
  }
+ $("gradeScale").textContent="Grade cutoffs for this term: "+[...cutoffs(),0].map((minimum,index)=>grades[index]+" starts at "+minimum+"%").join(" · ")+".";
  const scopeDescription={class:levelName(data.standard)+" · "+data.className,gender:levelName(data.standard)+" · boys and girls across all streams",streams:levelName(data.standard)+" · overall by stream",level:levelName(data.standard)+" · all streams",subject:subject||"No subjects entered",school:"Whole school · overall by level"};
  $("analysisNote").textContent=scopeDescription[scope]+" · Term "+data.term+" · "+data.year+" · ROLL counts assessed results only. Pending and invalid results are excluded.";
  $("summary").innerHTML="<thead><tr>"+resultHeaders.map(label=>"<th>"+label+"</th>").join("")+"</tr></thead><tbody>"+(lines.length?lines.map(([label,results])=>"<tr><th>"+esc(label)+"</th>"+getSummary(results,cutoffs()).map(n=>"<td>"+n+"</td>").join("")+"</tr>").join(""):'<tr><td colspan="15">No entries for this view.</td></tr>')+"</tbody>";
@@ -266,9 +267,9 @@ $("levels").onclick=event=>{
 function render(){
  renderLevels();
  for(const field of ["school","year","term","standard","className"]) $(field).value=data[field];
- $("bounds").innerHTML=grades.slice(0,4).map((g,i)=>'<label>'+g+' starts at %<input type="number" min="1" max="100" value="'+cutoffs()[i]+'"></label>').join("")+'<button id="apply">Apply cutoffs</button>';
+ $("bounds").innerHTML=grades.slice(0,4).map((g,i)=>'<label>'+g+' starts at %<input type="number" min="1" max="100" value="'+cutoffs()[i]+'"></label>').join("")+'<label>E starts at %<input type="number" value="0" readonly></label><button id="apply">Apply cutoffs</button>';
  $("apply").onclick=()=>{
-  const values=[...$("bounds").querySelectorAll("input")].map(input=>input.valueAsNumber);
+  const values=[...$("bounds").querySelectorAll("input:not([readonly])")].map(input=>input.valueAsNumber);
   if(!values.every((n,i)=>Number.isInteger(n)&&n>=1&&n<=100&&(i===0||n<values[i-1]))) return message("Enter descending whole-number cutoffs from 1 to 100.",true);
   data.terms[termKey()]=values;renderSummary();renderReports();if(save())message("Grade cutoffs applied.");
  };
