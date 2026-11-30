@@ -12,6 +12,18 @@ let baseRevision;
 let syncedRows;
 let busy = false;
 let offlineReady = false;
+let syncTimer;
+let retryDelay = 5000;
+
+function scheduleSync(delay=1800) {
+ clearTimeout(syncTimer);
+ if(!navigator.onLine||workspace?.role!=="teacher")return;
+ syncTimer=setTimeout(()=>busy?scheduleSync(1000):syncPending(),delay);
+}
+
+function draftStatus() {
+ return navigator.onLine?"Saved on this device · Waiting to sync":"Saved on this device · Offline";
+}
 
 function loadStored(name) {
  try { return JSON.parse(localStorage.getItem(name)); }
@@ -27,7 +39,8 @@ function persistDraft() {
  try {
   if (rows===syncedRows) localStorage.removeItem(draftKey(activeAssignment.id));
   else localStorage.setItem(draftKey(activeAssignment.id),JSON.stringify({revision:baseRevision,rows:current.rows}));
-  $("syncState").textContent = rows===syncedRows ? "Matches last downloaded copy" : "Changes saved on this device";
+  $("syncState").textContent = rows===syncedRows ? "Matches last downloaded copy" : draftStatus();
+  if(!busy&&rows!==syncedRows)scheduleSync();
   return true;
  } catch {
   $("syncState").textContent = "Device storage failed. Keep this page open and sync before closing.";
@@ -57,9 +70,13 @@ function loadAssignment(id, preserveRows) {
  render();
  if(workspace.role==="headteacher"){
   for(const control of $("marks").querySelectorAll("input,select,button"))control.disabled=true;
-  $("syncState").textContent="School analysis includes synced classes for the selected term.";
+  const received=visible.filter(entry=>Number(entry.revision)>0||entry.pupils.length>0).length;
+  const waiting=visible.filter(entry=>!(Number(entry.revision)>0||entry.pupils.length>0))
+   .map(entry=>entry.level+" "+entry.stream);
+  $("syncState").textContent=received+" of "+visible.length+" classes have synced results for this term."+
+   (waiting.length?" Still waiting for "+waiting.join(", ")+".":"");
  }else{
-  $("syncState").textContent=JSON.stringify(current.rows)===syncedRows?"Matches last downloaded copy":"Changes saved on this device";
+  $("syncState").textContent=JSON.stringify(current.rows)===syncedRows?"Matches last downloaded copy":draftStatus();
  }
  chooseClass.value=id;
 }
@@ -86,9 +103,11 @@ function showWorkspace(next, selected=activeAssignment?.id, preserveRows) {
 chooseClass.onchange=()=>{
  if(!persistDraft()){chooseClass.value=activeAssignment.id;return;}
  loadAssignment(chooseClass.value);
+ scheduleSync();
 };
 
 function lockWorkspace(){
+ clearTimeout(syncTimer);
  try { localStorage.removeItem(identityKey); } catch {}
  userId=null;workspace=null;activeAssignment=null;current=null;
  data=fresh();
@@ -152,6 +171,7 @@ async function refreshWorkspace(discard=false) {
   throw Error("Classes opened. This browser could not prepare an offline copy.");
  }
  showWorkspace(next);
+ scheduleSync();
  pilotStatus(next.role==="teacher"?(offlineReady?"Assigned classes loaded. You can work offline.":"Assigned classes loaded. Keep this page open until offline setup finishes."):"School results refreshed.");
 }
 
@@ -164,37 +184,104 @@ $("pilotDiscard").onclick=runBusy(async()=>{
  if(!confirm("Replace this device’s draft for the selected class with the latest online copy?"))return;
  await refreshWorkspace(true);
 });
-$("pilotSync").onclick=runBusy(async()=>{
- const assignment=activeAssignment;
+function validSyncRows(rows) {
+ if(!Array.isArray(rows))return false;
+ const ids=new Set();
+ for(const row of rows){
+  if(typeof row?.id!=="string"||!row.id.trim()||typeof row.name!=="string"||!row.name.trim()||
+     !row.marks||typeof row.marks!=="object"||Object.values(row.marks).some(value=>readMark(value).status==="invalid"))return false;
+  const id=row.id.trim().toLowerCase();
+  if(ids.has(id))return false;
+  ids.add(id);
+ }
+ return true;
+}
+
+async function syncDrafts(manual) {
+ if(!activeAssignment||workspace?.role!=="teacher")return;
+ const selected=activeAssignment;
  const id=userId;
- const revision=baseRevision;
- const rows=structuredClone(current.rows);
- if(rows.some(row=>!identified(row,current)||Object.values(row.marks).some(value=>readMark(value).status==="invalid"))){
-  throw Error("Check IDs, names and invalid marks before syncing. Blank marks and ABS are allowed.");
- }
- persistDraft();
- if(await connect()!==id||userId!==id)throw Error("The signed-in account changed. Reopen your workspace.");
- const {data:nextRevision,error}=await client.rpc("lesedi_results_pilot_save",{
-  p_class:assignment.id,p_revision:revision,p_pupils:rows
+ const startingWorkspace=workspace;
+ const saved=persistDraft();
+ const assignments=manual?[selected]:workspace.classes;
+ const queue=assignments.flatMap(assignment=>{
+  if(assignment===selected&&!saved){
+   return manual?[{assignment,draft:{revision:baseRevision,rows:structuredClone(current.rows)}}]:[];
+  }
+  const draft=loadStored(draftKey(assignment.id));
+  return draft?[{assignment,draft}]:[];
  });
- if(error){
-  if(error.code==="40001")throw Error("A newer copy is online. Your draft is still here. Export its CSV before choosing Load online copy.");
-  throw Error(error.code==="22023"?error.message:"Sync failed. Try again when connected.");
- }
- if(userId!==id)return;
- Object.assign(assignment,{revision:nextRevision,pupils:rows});
- baseRevision=nextRevision;
- syncedRows=JSON.stringify(rows);
- try{
-  localStorage.setItem(workspaceKey(id),JSON.stringify(workspace));
-  localStorage.removeItem(draftKey(assignment.id));
- }catch{
-  pilotStatus("Synced online. Device storage could not refresh its offline copy.");
+ if(!queue.length){
+  if(manual)pilotStatus("This class is already up to date.");
   return;
  }
- $("syncState").textContent="Synced";
- pilotStatus("Class synced. The headteacher can refresh school results.");
-});
+ try{
+  if(await connect()!==id||workspace!==startingWorkspace)return;
+ }catch(error){
+  if(userId===id&&workspace===startingWorkspace){
+   scheduleSync(retryDelay);
+   retryDelay=Math.min(retryDelay*2,60000);
+  }
+  throw error;
+ }
+ const issues=[];
+ let synced=0;
+ let retry=false;
+ for(const {assignment,draft} of queue){
+  if(workspace!==startingWorkspace||userId!==id)return;
+  const label=assignment.level+" "+assignment.stream;
+  const key=draftKey(assignment.id);
+  const draftSnapshot=JSON.stringify(draft);
+  if(!validSyncRows(draft.rows)){
+   issues.push(label+": check pupil IDs, names and marks.");
+   continue;
+  }
+  let response;
+  try{
+   response=await client.rpc("lesedi_results_pilot_save",{
+    p_class:assignment.id,p_revision:draft.revision,p_pupils:draft.rows
+   });
+  }catch{
+   response={error:{}};
+  }
+  if(workspace!==startingWorkspace||userId!==id)return;
+  const {data:nextRevision,error}=response;
+  if(error){
+   if(error.code==="40001"){
+    issues.push(label+": a newer copy is online. Your draft is kept. Export its CSV before choosing Load online copy.");
+   }else if(error.code==="22023"){
+    issues.push(label+": "+error.message);
+   }else{
+    retry=true;
+    issues.push(label+": connection problem. Your draft is kept.");
+   }
+   continue;
+  }
+  Object.assign(assignment,{revision:nextRevision,pupils:draft.rows});
+  if(assignment===activeAssignment){
+   baseRevision=nextRevision;
+   syncedRows=JSON.stringify(draft.rows);
+   $("syncState").textContent="Synced";
+  }
+  try{
+   localStorage.setItem(workspaceKey(id),JSON.stringify(workspace));
+   // A different tab may have saved a newer draft while this upload was in flight.
+   if(JSON.stringify(loadStored(key))===draftSnapshot)localStorage.removeItem(key);
+  }catch{
+   issues.push(label+": synced online, but this device could not update its offline copy.");
+  }
+  synced++;
+ }
+ if(issues.length&&activeAssignment&&loadStored(draftKey(activeAssignment.id)))$("syncState").textContent="Draft kept on this device · See sync message";
+ pilotStatus([synced?synced+" class"+(synced===1?" synced.":"es synced."):"",...issues].filter(Boolean).join(" "));
+ if(retry){
+  scheduleSync(retryDelay);
+  retryDelay=Math.min(retryDelay*2,60000);
+ }else retryDelay=5000;
+}
+
+const syncPending=runBusy(()=>syncDrafts(false));
+$("pilotSync").onclick=runBusy(()=>syncDrafts(true));
 window.addEventListener("storage",event=>{
  if(event.key?.startsWith("sb-")&&event.key.endsWith("-auth-token")&&!event.newValue)lockWorkspace();
  if(event.key===identityKey&&!event.newValue)lockWorkspace();
@@ -212,5 +299,10 @@ if(cached?.role==="teacher"){
  showWorkspace(cached);
  pilotStatus("Cached teacher workspace. Sync when connected.");
 }
-window.addEventListener("online",()=>pilotStatus("You’re online. Open or sync your classes."));
+window.addEventListener("online",()=>{
+ pilotStatus("You’re online. Checking for pending class drafts.");
+ scheduleSync(250);
+});
+if(cached?.role==="teacher")scheduleSync(500);
+document.querySelector('script[src*="@supabase/supabase-js"]')?.addEventListener("load",()=>scheduleSync(250));
 window.addEventListener("offline",()=>pilotStatus("You’re offline. Teacher edits are saved on this device."));
