@@ -4,6 +4,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f2f5fa;color:#102a28;font:15px system-ui,sans-serif}header{background:#102b5c;color:#fff;padding:34px max(5vw,20px)}header p{margin:0;color:#ffcf41}h1{margin:8px 0;font-size:clamp(26px,5vw,45px)}main{width:min(1200px,92%);margin:24px auto}section,details{background:white;border:1px solid #cfdfda;border-radius:14px;padding:20px;margin:16px 0}h2{margin:0 0 12px}summary{font-weight:700;cursor:pointer}.fields,.actions{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:12px 0}label{display:grid;gap:5px}[hidden]{display:none!important}input,select,textarea,button{font:inherit;padding:8px;border:1px solid #8ba8a0;border-radius:7px;color:inherit}button{background:#102b5c;color:white;cursor:pointer;padding:9px 13px}button:disabled{opacity:.5;cursor:default}button.secondary{background:white;color:#102b5c}input[type=number]{width:85px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:9px;border-bottom:1px solid #dbe6e2}th{background:#edf2fa}td input{width:74px}td input.name{width:170px}input[aria-invalid=true]{border:2px solid #ad281f}.note{color:#375b54}.error{color:#a2261e}footer{padding:16px 0;color:#375b54}#reports{display:none}.print-brand{display:flex;align-items:center;gap:12px;margin-top:20px;padding-top:8px;border-top:1px solid #102b5c;font-size:10px}.print-brand img{width:25mm;height:auto}.analysis-print table{font-size:9px}.analysis-print th,.analysis-print td{padding:3px}.analysis-print tr{break-inside:avoid}.analysis-print thead{display:table-header-group}@media print{body{background:white;color:black}header,main{display:none}#reports{display:block}article{padding:18px;break-after:page}article:last-child{break-after:auto}}
 .report-comment{min-height:3em;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}.comment-line{height:1.5em;border-bottom:1px solid #555}.report-signatures{display:flex;gap:36px;margin-top:36px;break-inside:avoid}.report-signatures p{flex:1;border-top:1px solid;padding-top:8px}
+[hidden]{display:none!important}#steamRubric input{width:min(100%,520px)}#steamRubric label{margin:8px 0}#steamMarks textarea{width:180px}@media print{.steam-print p,.steam-print td{overflow-wrap:anywhere;white-space:pre-wrap}}
 </style>
 <header><p>Education Lesedi Scholars Hub · Tobetsa-Digital-Answer</p><h1>School Results</h1><p>Pupil reports and school analysis · Offline</p></header>
 <main>
@@ -48,7 +49,21 @@
 <p id="reportStatus" role="status"></p><p>Print report cards or choose Save as PDF in the print dialog.</p><div class="actions"><select id="learner" aria-label="Learner report to print"></select><button id="print">Print report cards</button></div></section>
 <div hidden class="actions"><button id="backup">Download backup</button><label>Restore backup<input id="restore" type="file" accept=".json,application/json"></label></div>
 <footer>Education Lesedi Scholars Hub · Lesedi Platforms Proprietary Limited · educationlesedihub.com</footer>
-</div></main><div id="reports"></div>
+<section aria-labelledby="steamHeading">
+<h2 id="steamHeading">STEAM project analysis</h2>
+<label><span><input id="steamEnabled" type="checkbox"> Enable STEAM for this class and term</span></label>
+<p class="note">STEAM projects and assessments are saved for this account and assigned class on this device.</p><div id="steamPanel" hidden>
+<p id="steamContext" class="note"></p>
+<p>Use the starter shade shelter project or set your own project and assessment criteria for this class and term.</p>
+<div class="fields"><label>Project title<input id="steamTitle" maxlength="120"></label><button id="steamSave">Save project and rubric</button></div>
+<div id="steamRubric"></div>
+<p class="note">1 Beginning · 2 Developing · 3 Proficient · 4 Advanced. Set the rubric before assessing pupils. Record evidence and a next step for each pupil.</p>
+<div class="scroll"><table id="steamMarks"></table></div>
+<h3>Class skill breakdown</h3>
+<div class="scroll"><table id="steamSummary"></table></div>
+<div class="actions"><button id="steamPrint">Print class analysis</button><label>Pupil<select id="steamPupil"></select></label><button id="steamPrintPupil">Print pupil STEAM report</button></div>
+</div><p id="steamStatus" role="status"></p>
+</section></div></main><div id="reports"></div>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -210,6 +225,8 @@ new MutationObserver(()=>{
  $("reportPupil").replaceChildren();
  for(const id of Object.keys(reportFields))$(id).value="";
  $("reportStatus").textContent="";
+ for(const id of ["steamMarks","steamRubric","steamPupil","steamSummary"])$(id).replaceChildren();
+ $("steamPanel").hidden=true;
 }).observe($("pilotWorkspace"),{attributes:true,attributeFilter:["hidden"]});
 function renderReports(){
  const key=reportStorageKey();
@@ -279,7 +296,7 @@ function render(){
   const input=(field,value,label,wide=false)=>'<td><input class="'+(wide?"name":"")+'" aria-label="'+esc(label+" row "+(index+1))+'" data-row="'+index+'" data-field="'+esc(field)+'" value="'+esc(value)+'"'+(!wide?' aria-invalid="'+(readMark(value).status==="invalid")+'"':"")+'></td>';
   return "<tr>"+input("id",row.id,"Learner ID",true)+input("name",row.name,"Name",true)+'<td><select aria-label="Boy or girl, row '+(index+1)+'" data-row="'+index+'" data-field="sex">'+sexOptions.map(value=>'<option value="'+value+'"'+((row.sex||"")===value?' selected':'')+'>'+(value||"Unrecorded")+'</option>').join("")+'</select></td>'+list.map(s=>input(s,row.marks[s],s)).join("")+'<td><button class="secondary" data-remove="'+index+'">Remove</button></td></tr>';
  }).join("")+"</tbody>";
- renderSummary();renderReports();
+ renderSummary();renderReports();renderSteam();
 }
 $("open").onclick=()=>{
  const year=$("year").valueAsNumber, name=$("className").value.trim();
@@ -295,7 +312,7 @@ $("marks").oninput=event=>{
  const row=current.rows[Number(input.dataset.row)], field=input.dataset.field;
  if(field==="id"||field==="name"||field==="sex") row[field]=input.value;
  else {row.marks[field]=input.value;input.setAttribute("aria-invalid",String(readMark(input.value).status==="invalid"));}
- renderSummary();renderReports();if(save()) message(readMark(input.value).status==="invalid"&&field!=="id"&&field!=="name"&&field!=="sex"?"Use a mark from 0 to 100, ABS, or leave the cell blank.":identified(row,current)?"Saved.":"Enter a learner name and a unique ID within the class.",!identified(row,current)||input.getAttribute("aria-invalid")==="true");
+ renderSummary();renderReports();if(field==="id"||field==="name")renderSteam();if(save()) message(readMark(input.value).status==="invalid"&&field!=="id"&&field!=="name"&&field!=="sex"?"Use a mark from 0 to 100, ABS, or leave the cell blank.":identified(row,current)?"Saved.":"Enter a learner name and a unique ID within the class.",!identified(row,current)||input.getAttribute("aria-invalid")==="true");
 };
 $("marks").onclick=event=>{
  if(!event.target.matches("[data-remove]")) return;
@@ -441,6 +458,116 @@ $("meetingDeck").onclick=prepareMeeting(body=>{
  download("lesedi-class-results-presentation.html",deck,"text/html");
 });
 
+const steamAreas=["Science","Technology","Engineering","Arts","Mathematics"];
+const steamLevels=["Beginning","Developing","Proficient","Advanced"];
+const steamStarter=[
+ "Explains how the position of a light source affects shade.",
+ "Uses a suitable tool to record or present test results.",
+ "Tests a model and improves it using evidence.",
+ "Explains visual design choices using an annotated drawing.",
+ "Measures and compares shade using consistent units."
+];
+function steamSettings(){
+ const key=reportStorageKey();
+ return key?loadStored(key+":steam")??{}:{};
+}
+function saveSteam(settings){
+ const key=reportStorageKey();
+ if(!key)return false;
+ try{localStorage.setItem(key+":steam",JSON.stringify(settings));return true;}
+ catch{return false;}
+}
+const steamProject=()=>steamSettings().project??{title:"Design a model shade shelter",criteria:steamStarter};
+const steamRows=()=>current.rows.filter(row=>identified(row,current));
+const steamAssessment=row=>steamSettings().pupils?.[pupilReportId(row)];
+const steamResults=row=>steamAssessment(row)?.scores??[];
+function steamTable(headers,rows){
+ return "<thead><tr>"+headers.map(value=>"<th>"+esc(value)+"</th>").join("")+"</tr></thead><tbody>"+
+ rows.map(row=>"<tr>"+row.map(value=>"<td>"+esc(value)+"</td>").join("")+"</tr>").join("")+"</tbody>";
+}
+function renderSteamSummary(){
+ const rows=steamRows();
+ $("steamSummary").innerHTML=steamTable(["Area","Beginning","Developing","Proficient","Advanced","Assessed","Not assessed"],
+  steamAreas.map((area,i)=>{
+   const counts=steamLevels.map((_,j)=>rows.filter(row=>steamResults(row)[i]===j+1).length);
+   const assessed=counts.reduce((sum,n)=>sum+n,0);
+   return [area,...counts,assessed,rows.length-assessed];
+  }));
+}
+function renderSteam(){
+ $("steamStatus").textContent="";
+ $("steamEnabled").disabled=workspace?.role!=="teacher";
+ $("steamEnabled").checked=steamSettings().enabled===true;
+ $("steamPanel").hidden=!steamSettings().enabled;
+ if(workspace?.role!=="teacher"||!steamSettings().enabled)return;
+ const project=steamProject();
+ const locked=current.rows.some(row=>steamResults(row).some(Boolean));
+ $("steamContext").textContent=levelName(current.standard)+" · Class "+current.name+" · Term "+current.term+" · "+current.year;
+ $("steamTitle").value=project.title;
+ $("steamTitle").readOnly=locked;
+ $("steamSave").disabled=locked;
+ $("steamRubric").innerHTML=steamAreas.map((area,i)=>'<label>'+area+
+  '<input maxlength="240" data-criterion value="'+esc(project.criteria[i])+'"'+(locked?' readonly':'')+'></label>').join("");
+ const pupils=steamRows();
+ $("steamMarks").innerHTML="<thead><tr>"+["Pupil",...steamAreas,"Evidence","Next step"].map(value=>"<th>"+value+"</th>").join("")+"</tr></thead><tbody>"+
+ pupils.map(row=>{
+  const index=current.rows.indexOf(row);
+  const scores=steamAreas.map((area,i)=>'<td><select data-pupil="'+index+'" data-score="'+i+'" aria-label="'+esc(row.name+" "+area)+'"><option value="">Not assessed</option>'+
+   steamLevels.map((name,j)=>'<option value="'+(j+1)+'"'+(steamResults(row)[i]===j+1?' selected':'')+'>'+name+'</option>').join("")+'</select></td>').join("");
+  const notes=["evidence","next"].map(field=>'<td><textarea rows="2" maxlength="500" data-pupil="'+index+'" data-note="'+field+'" aria-label="'+esc(row.name+" "+field)+'">'+esc(steamAssessment(row)?.[field])+'</textarea></td>').join("");
+  return "<tr><th>"+esc(row.name)+"</th>"+scores+notes+"</tr>";
+ }).join("")+"</tbody>";
+ $("steamPupil").innerHTML=pupils.map(row=>'<option value="'+current.rows.indexOf(row)+'">'+esc(row.name)+'</option>').join("");
+ $("steamPrintPupil").disabled=!pupils.length;
+ renderSteamSummary();
+}
+$("steamEnabled").onchange=()=>{
+ const saved=saveSteam({...steamSettings(),enabled:$("steamEnabled").checked});
+ renderSteam();
+ $("steamStatus").textContent=saved?"STEAM setting saved.":"Could not save the setting.";
+};
+$("steamSave").onclick=()=>{
+ if(workspace?.role!=="teacher"||!steamSettings().enabled||$("steamSave").disabled)return;
+ const title=$("steamTitle").value.trim();
+ const criteria=[...$("steamRubric").querySelectorAll("[data-criterion]")].map(input=>input.value.trim());
+ if(!title||criteria.some(value=>!value)){
+  $("steamStatus").textContent="Enter the project title and every criterion.";
+  return;
+ }
+ $("steamStatus").textContent=saveSteam({...steamSettings(),project:{title,criteria}})?"Project and rubric saved.":"Could not save the project.";
+};
+$("steamMarks").onchange=event=>{
+ const {pupil,score,note}=event.target.dataset;
+ if(workspace?.role!=="teacher"||pupil===undefined||!steamSettings().enabled)return;
+ const row=current.rows[Number(pupil)];
+ if(!row||!identified(row,current))return;
+ const settings=steamSettings();
+ settings.pupils??={};
+ const assessment=settings.pupils[pupilReportId(row)]??={scores:[]};
+ if(score!==undefined){
+  assessment.scores[Number(score)]=Number(event.target.value)||null;
+
+ }else assessment[note]=event.target.value.trim();
+ const saved=saveSteam(settings);
+ renderSteam();
+ $("steamStatus").textContent=saved?"Assessment saved.":"Could not save the assessment.";
+};
+function printSteam(row){
+ if(!steamSettings().enabled)return;
+ const project=steamProject();
+ const rubric=steamTable(["Area","Criterion",...(row?["Level"]:[])],steamAreas.map((area,i)=>[
+  area,project.criteria[i],...(row?[steamLevels[steamResults(row)[i]-1]??"Not assessed"]:[])
+ ]));
+ const analysis=row?"<p>Evidence: "+esc(steamAssessment(row)?.evidence||"—")+"</p><p>Next step: "+esc(steamAssessment(row)?.next||"—")+"</p>":
+  "<h3>Class skill breakdown</h3><table>"+$("steamSummary").innerHTML+"</table>";
+ $("reports").innerHTML='<article class="steam-print"><h1>'+esc(data.school||"School Results")+
+  "</h1><h2>"+(row?"Pupil STEAM report":"STEAM class analysis")+"</h2><p>"+esc($("steamContext").textContent)+
+  "</p>"+(row?"<p>"+esc(row.name)+" · "+esc(row.id)+"</p>":"")+"<h3>"+esc(project.title)+
+  "</h3><table>"+rubric+"</table>"+analysis+"<p>Education Lesedi Scholars Hub · An initiative by Lesedi Platforms</p></article>";
+ window.print();
+}
+$("steamPrint").onclick=()=>printSteam();
+$("steamPrintPupil").onclick=()=>{const row=current.rows[$("steamPupil").value];if(row)printSteam(row);};
 </script>
 <script async src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./pilot.js"></script>
